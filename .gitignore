@@ -4,4 +4,5 @@ env.js
 .DS_Store
 
 .vercel
+.cloudflare
 .env*

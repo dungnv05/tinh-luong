@@ -5,6 +5,7 @@
   "description": "Gross to Net Salary Calculator Vietnam",
   "scripts": {
     "build": "node build-env.js",
+    "build:cf": "node build-env.js && node scripts/build-cf.mjs",
     "test": "node --test"
   }
 }
