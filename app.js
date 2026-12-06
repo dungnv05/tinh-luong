@@ -551,15 +551,6 @@ async function getSupabaseCredentials() {
 }
 
 async function saveSalaryToSupabase(item) {
-    const { url: supabaseUrl, key: supabaseAnonKey } = await getSupabaseCredentials();
-
-    if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes("your-project") || supabaseUrl.includes("abcdefghijklmnopqrst")) {
-        console.info("ℹ️ Chưa điền cấu hình Supabase URL & Anon Key thực tế.");
-        return;
-    }
-
-    // shared session is HttpOnly; data calls use the anon key + RLS
-
     // --- Input Validation & Sanitization (Bảo vệ tính toàn vẹn dữ liệu) ---
     // Kiểm tra định dạng cơ bản: Chắc chắn các giá trị là số và hợp lý, chống Injection hoặc Data Overflow.
     const inputVal = Number(item.inputVal);
@@ -572,6 +563,38 @@ async function saveSalaryToSupabase(item) {
     }
 
     const mode = (item.mode === "gross-to-net" || item.mode === "net-to-gross") ? item.mode : "unknown";
+    const payload = {
+        mode: mode,
+        input_salary: inputVal,
+        gross_salary: grossVal,
+        net_salary: netVal
+    };
+
+    try {
+        const cfRes = await fetch('/api/salary-history', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (cfRes.ok || cfRes.status === 201) {
+            return;
+        }
+        if (cfRes.status !== 404) {
+            return;
+        }
+    } catch {
+        // Fallback only when /api/salary-history is unavailable (legacy Vercel before Phase 6)
+    }
+
+    const { url: supabaseUrl, key: supabaseAnonKey } = await getSupabaseCredentials();
+
+    if (!supabaseUrl || !supabaseAnonKey || supabaseUrl.includes("your-project") || supabaseUrl.includes("abcdefghijklmnopqrst")) {
+        console.info("ℹ️ Chưa điền cấu hình Supabase URL & Anon Key thực tế.");
+        return;
+    }
+
+    // shared session is HttpOnly; data calls use the anon key + RLS
 
     try {
         console.log("🚀 Đang gửi dữ liệu tính toán lên Supabase Database...");
@@ -583,12 +606,7 @@ async function saveSalaryToSupabase(item) {
                 'Authorization': `Bearer ${supabaseAnonKey}`,
                 'Prefer': 'return=minimal'
             },
-            body: JSON.stringify({
-                mode: mode,
-                input_salary: inputVal,
-                gross_salary: grossVal,
-                net_salary: netVal
-            })
+            body: JSON.stringify(payload)
         });
 
         if (res.ok || res.status === 201) {
