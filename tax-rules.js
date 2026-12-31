@@ -21,8 +21,23 @@
     };
 
     const REGULATIONS = {
+        'jan-2027': {
+            name: "Từ 01/01/2027",
+            basicSalary: 2530000,
+            regions: {
+                1: 5700000,
+                2: 5080000,
+                3: 4450000,
+                4: 4040000
+            },
+            selfDeduction: 15500000,
+            dependentDeduction: 6200000,
+            pitSchedule: 'law109-2025',
+            legalBasis: "NQ 110/2025/UBTVQH15 · Luật Thuế TNCN 109/2025/QH15",
+            regionLegalBasis: "NĐ 399/2026/NĐ-CP"
+        },
         'july-2026': {
-            name: "Từ 01/07/2026 (Mới nhất)",
+            name: "Từ 01/07/2026 - 31/12/2026",
             basicSalary: 2530000,
             regions: {
                 1: 5310000,
@@ -64,6 +79,11 @@
             legalBasis: "NQ 954/2020/UBTVQH14 · Thông tư 111/2013/TT-BTC"
         }
     };
+
+    // 01/01/2027 at midnight in Vietnam (UTC+7), independent of browser timezone.
+    function getDefaultPeriod(now = new Date()) {
+        return now >= new Date('2027-01-01T00:00:00+07:00') ? 'jan-2027' : 'july-2026';
+    }
 
     function formatVND(amount) {
         return Math.round(amount).toLocaleString("vi-VN") + "đ";
@@ -244,6 +264,7 @@
     const api = {
         PIT_SCHEDULES,
         REGULATIONS,
+        getDefaultPeriod,
         formatVND,
         calculatePIT,
         calculateGrossToNet,

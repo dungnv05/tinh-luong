@@ -86,7 +86,11 @@ function initApp() {
     setupInputFormatting("salary-input");
     setupInputFormatting("custom-insurance-input");
 
-    // Load regulation and set regional limits labels
+    // Load the regulation effective in Vietnam and set regional limits labels.
+    const periodSelect = document.getElementById("period-select");
+    if (periodSelect) {
+        periodSelect.value = TaxRules.getDefaultPeriod();
+    }
     handlePeriodChange();
 
     // Load History
@@ -186,6 +190,12 @@ function handlePeriodChange() {
             }
         }
     });
+
+    const regionHint = document.getElementById("region-hint");
+    if (regionHint) {
+        const basis = config.regionLegalBasis ? ` · ${config.regionLegalBasis}` : "";
+        regionHint.textContent = `Dùng làm trần đóng Bảo hiểm thất nghiệp (20 lần lương tối thiểu vùng${basis}).`;
+    }
 
     const deductionHint = document.getElementById("deduction-hint");
     if (deductionHint) {

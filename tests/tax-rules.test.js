@@ -115,7 +115,7 @@ test('Gross->Net jan-2026 (2026 PIT) and prev-2026 (old PIT) with 30,000,000 gro
 });
 
 test('REGULATIONS deduction values and pitSchedule mapping per period', () => {
-    for (const key of ['july-2026', 'jan-2026']) {
+    for (const key of ['jan-2027', 'july-2026', 'jan-2026']) {
         assert.equal(TaxRules.REGULATIONS[key].selfDeduction, 15500000);
         assert.equal(TaxRules.REGULATIONS[key].dependentDeduction, 6200000);
         assert.equal(TaxRules.REGULATIONS[key].pitSchedule, 'law109-2025');
@@ -150,10 +150,10 @@ test('Insurance caps differ by period at 120,000,000 gross', () => {
     assert.equal(prevRes.eeBHTN, 992000);
 });
 
-test('Net->Gross round trip for july-2026, jan-2026, and prev-2026', () => {
+test('Net->Gross round trip for all regulation periods', () => {
     const nets = [5000000, 15000000, 25000000, 26215000, 60000000, 120000000];
 
-    for (const period of ['july-2026', 'jan-2026', 'prev-2026']) {
+    for (const period of ['jan-2027', 'july-2026', 'jan-2026', 'prev-2026']) {
         for (const deps of [0, 1, 2]) {
             const params = makeParams(period, deps);
             for (const net of nets) {
@@ -194,4 +194,43 @@ test('buildParams throws on unknown period', () => {
     assert.throws(() => {
         makeParams('unknown-period', 0);
     });
+});
+
+
+test('January 2027 regional wage and employee/employer BHTN caps (Decree 399/2026)', () => {
+    const regions = [
+        [1, 5700000, 114000000, 106200000],
+        [2, 5080000, 101600000, 94600000],
+        [3, 4450000, 89000000, 82800000],
+        [4, 4040000, 80800000, 74000000]
+    ];
+
+    for (const [region, wage, cap, previousCap] of regions) {
+        const params = makeParams('jan-2027', 0, region);
+        assert.equal(params.regionMinWage, wage);
+        for (const gross of [cap - 1000000, cap, cap + 1000000, 120000000]) {
+            const result = TaxRules.calculateGrossToNet(gross, params);
+            assert.equal(result.eeBHTN, Math.min(gross, cap) * 0.01);
+            assert.equal(result.erBHTN, Math.min(gross, cap) * 0.01);
+            assert.equal(result.eeBHXH, 4048000);
+            assert.equal(result.eeBHYT, 759000);
+            assert.equal(result.erBHXH, 8855000);
+            assert.equal(result.erBHYT, 1518000);
+            const inverse = TaxRules.calculateNetToGross(result.net, params);
+            assert.ok(Math.abs(inverse.gross - gross) <= 1, `region=${region}, gross=${gross}`);
+        }
+        const historical = TaxRules.calculateGrossToNet(120000000, makeParams('july-2026', 0, region));
+        assert.equal(historical.eeBHTN, previousCap * 0.01);
+        assert.equal(historical.erBHTN, previousCap * 0.01);
+        const before = TaxRules.calculateGrossToNet(70000000, makeParams('july-2026', 0, region));
+        const after = TaxRules.calculateGrossToNet(70000000, params);
+        assert.equal(after.eeBHTN, 700000);
+        assert.equal(after.net, before.net);
+    }
+});
+
+test('Default period changes at midnight in Vietnam on January 1, 2027', () => {
+    assert.equal(TaxRules.getDefaultPeriod(new Date('2026-12-31T16:59:59.999Z')), 'july-2026');
+    assert.equal(TaxRules.getDefaultPeriod(new Date('2026-12-31T17:00:00.000Z')), 'jan-2027');
+    assert.equal(TaxRules.getDefaultPeriod(new Date('2027-01-01T12:00:00+07:00')), 'jan-2027');
 });
